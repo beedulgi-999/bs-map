@@ -5,12 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>부설고 3D 캠퍼스 맵 & 길안내</title>
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    input, select {
+      user-select: text;
+      -webkit-user-select: text;
+    }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       overflow: hidden; background-color: #f3f1ed;
       font-family: 'Malgun Gothic', -apple-system, sans-serif;
       touch-action: none; overscroll-behavior: none;
+    }
+    canvas {
+      display: block;
+      outline: none;
     }
 
     /* 상단 검색 및 직접 선택 바 */
@@ -140,15 +153,15 @@
     }
     #start-nav-btn:hover { background: #1d4ed8; }
 
-    /* 1인칭 가상 터치 조이스틱 */
+    /* 1인칭 가상 터치 조이스틱 (안쪽으로 배치) */
     #joystick-zone {
-      position: absolute; bottom: 132px; left: 20px; z-index: 32;
-      width: 124px; height: 124px; border-radius: 50%;
+      position: absolute; bottom: 148px; left: 46px; z-index: 32;
+      width: 120px; height: 120px; border-radius: 50%;
       background: radial-gradient(circle, rgba(15,23,42,0.22) 0%, rgba(15,23,42,0.45) 100%);
       border: 2px solid rgba(255, 255, 255, 0.55);
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
       display: none; align-items: center; justify-content: center;
-      user-select: none; touch-action: none;
+      touch-action: none;
     }
     .joy-dir {
       position: absolute; font-size: 10px; color: rgba(255, 255, 255, 0.65);
@@ -160,20 +173,36 @@
     .joy-right { right: 8px; top: 50%; transform: translateY(-50%); }
 
     #joystick-knob {
-      width: 48px; height: 48px; border-radius: 50%;
+      width: 46px; height: 46px; border-radius: 50%;
       background: rgba(255, 255, 255, 0.92);
       border: 3px solid rgba(148, 163, 184, 0.6);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
       pointer-events: none;
       transform: translate(0px, 0px);
-      transition: transform 0.08s ease-out, border-color 0.15s;
+      transition: transform 0.08s ease-out;
     }
     #joystick-knob.dragging {
-      transition: border-color 0.15s;
+      transition: none;
     }
-    #joystick-knob.sprinting {
-      border-color: #38bdf8;
-      box-shadow: 0 0 14px rgba(56, 189, 248, 0.85);
+
+    /* 우측 하단 달리기 전용 버튼 */
+    #sprint-btn {
+      position: absolute; bottom: 162px; right: 46px; z-index: 32;
+      width: 78px; height: 78px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.52);
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      color: #ffffff; font-size: 12px; font-weight: bold;
+      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      cursor: pointer; touch-action: none;
+    }
+    #sprint-btn .sprint-icon { font-size: 20px; line-height: 1; pointer-events: none; }
+    #sprint-btn .sprint-label { font-size: 11px; pointer-events: none; }
+    #sprint-btn.active {
+      background: rgba(37, 99, 235, 0.9);
+      border-color: #93c5fd;
+      transform: scale(0.95);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.75);
     }
 
     #fp-hud {
@@ -196,7 +225,7 @@
       padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: 700;
       white-space: nowrap; pointer-events: auto; cursor: pointer;
       box-shadow: 0 2px 6px rgba(0,0,0,0.22); transition: transform 0.15s;
-      border: 1.5px solid rgba(255,255,255,0.9); user-select: none;
+      border: 1.5px solid rgba(255,255,255,0.9);
     }
     .room-label:hover { transform: scale(1.15); z-index: 100 !important; }
     .label-class { background: #2563eb; color: #ffffff; }
@@ -213,8 +242,9 @@
       #ui-panel { top: 98px; left: 10px; }
       #view-toggle-box { top: 98px; right: 10px; }
       .mode-btn { padding: 8px 11px; font-size: 12px; }
-      #joystick-zone { bottom: 128px; left: 14px; width: 116px; height: 116px; }
-      #joystick-knob { width: 44px; height: 44px; }
+      #joystick-zone { bottom: 140px; left: 32px; width: 112px; height: 112px; }
+      #joystick-knob { width: 42px; height: 42px; }
+      #sprint-btn { bottom: 154px; right: 32px; width: 72px; height: 72px; }
     }
   </style>
   <script type="importmap">
@@ -309,9 +339,15 @@
     <div id="joystick-knob"></div>
   </div>
 
+  <!-- 우측 하단 달리기 버튼 -->
+  <button id="sprint-btn" type="button">
+    <span class="sprint-icon">🏃</span>
+    <span class="sprint-label">달리기</span>
+  </button>
+
   <div id="fp-hud">
     <div id="fp-guide-text">조이스틱·WASD 걷기 · 화면 드래그 회전</div>
-    <div id="fp-sub-tip">조이스틱을 끝까지 밀면 빠르게 달립니다</div>
+    <div id="fp-sub-tip">우측 달리기 버튼(또는 Shift)을 누르면 빠르게 달립니다</div>
     <div class="fp-controls">
       <button id="auto-walk-btn" class="fp-btn" onclick="toggleAutoWalk()">▶ 화살표 따라 걷기</button>
       <button id="exit-fp-btn" class="fp-btn" onclick="exitFirstPerson()">3인칭 복귀</button>
@@ -323,6 +359,13 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+    // 더블클릭 시 파란색 텍스트/화면 전체 선택 방지
+    document.addEventListener('selectstart', (e) => {
+      if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+      }
+    });
 
     // 좌측 메뉴 패널 접기/펼치기
     const uiPanel = document.getElementById('ui-panel');
@@ -987,7 +1030,7 @@
       clearSelection();
     };
 
-    // 7. 계단 물리 엔진 & 초경량 시야 가림 판정 + 가상 조이스틱
+    // 7. 계단 물리 엔진 & 시야 가림 판정 + 가상 조이스틱 + 달리기 버튼
     let isFirstPerson = false;
     let fpYaw = 0, fpPitch = 0;
     let lookPointerId = null, lastMouseX = 0, lastMouseY = 0;
@@ -995,6 +1038,37 @@
     let autoWalkActive = false;
     let autoWalkIndex = 1;
 
+    // 달리기 버튼 제어
+    const sprintBtn = document.getElementById('sprint-btn');
+    let sprintPointerId = null;
+    let isSprintButtonHeld = false;
+
+    function resetSprintButton() {
+      sprintPointerId = null;
+      isSprintButtonHeld = false;
+      sprintBtn.classList.remove('active');
+    }
+
+    sprintBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (sprintPointerId !== null) return;
+      sprintPointerId = e.pointerId;
+      sprintBtn.setPointerCapture(e.pointerId);
+      isSprintButtonHeld = true;
+      sprintBtn.classList.add('active');
+    });
+
+    const onSprintEnd = (e) => {
+      if (e.pointerId === sprintPointerId) {
+        e.stopPropagation();
+        resetSprintButton();
+      }
+    };
+    sprintBtn.addEventListener('pointerup', onSprintEnd);
+    sprintBtn.addEventListener('pointercancel', onSprintEnd);
+
+    // 가상 조이스틱 제어
     const joystickZone = document.getElementById('joystick-zone');
     const joystickKnob = document.getElementById('joystick-knob');
     let joyPointerId = null;
@@ -1013,16 +1087,13 @@
       joystickKnob.style.transform = `translate(${clampedX}px, ${clampedY}px)`;
       joyMoveX = clampedX / maxRadius;
       joyMoveY = clampedY / maxRadius;
-
-      const mag = Math.hypot(joyMoveX, joyMoveY);
-      joystickKnob.classList.toggle('sprinting', mag > 0.8);
     }
 
     function resetJoystick() {
       joyPointerId = null;
       joyMoveX = 0;
       joyMoveY = 0;
-      joystickKnob.classList.remove('dragging', 'sprinting');
+      joystickKnob.classList.remove('dragging');
       joystickKnob.style.transform = 'translate(0px, 0px)';
     }
 
@@ -1262,7 +1333,9 @@
       autoWalkActive = false;
       autoWalkIndex = 1;
       resetJoystick();
+      resetSprintButton();
       joystickZone.style.display = 'flex';
+      sprintBtn.style.display = 'flex';
 
       document.getElementById('auto-walk-btn').classList.remove('walking');
       document.getElementById('auto-walk-btn').innerText = '▶ 화살표 따라 걷기';
@@ -1277,7 +1350,9 @@
       isFirstPerson = false;
       autoWalkActive = false;
       resetJoystick();
+      resetSprintButton();
       joystickZone.style.display = 'none';
+      sprintBtn.style.display = 'none';
       controls.enabled = true;
       camera.fov = 45;
       camera.updateProjectionMatrix();
@@ -1318,9 +1393,17 @@
       camera.quaternion.setFromEuler(new THREE.Euler(fpPitch, fpYaw, 0, 'YXZ'));
     }
 
-    // 멀티터치 지원 시점 회전 (왼손 조이스틱 + 오른손 시점 회전 동시 가능)
+    // 멀티터치 지원 시점 회전
     window.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('#ui-panel') || e.target.closest('#search-container') || e.target.closest('#fp-hud') || e.target.closest('#view-toggle-box') || e.target.closest('#info-card') || e.target.closest('#joystick-zone')) return;
+      if (
+        e.target.closest('#ui-panel') ||
+        e.target.closest('#search-container') ||
+        e.target.closest('#fp-hud') ||
+        e.target.closest('#view-toggle-box') ||
+        e.target.closest('#info-card') ||
+        e.target.closest('#joystick-zone') ||
+        e.target.closest('#sprint-btn')
+      ) return;
       if (!isFirstPerson || lookPointerId !== null) return;
       lookPointerId = e.pointerId;
       lastMouseX = e.clientX;
@@ -1454,9 +1537,9 @@
 
       if (isFirstPerson) {
         const joyMag = Math.hypot(joyMoveX, joyMoveY);
-        const isSprint = keysPressed['ShiftLeft'] || keysPressed['ShiftRight'] || joyMag > 0.8;
+        const isSprint = keysPressed['ShiftLeft'] || keysPressed['ShiftRight'] || isSprintButtonHeld;
         const speedScale = joyMag > 0.1 ? Math.min(1, joyMag) : 1;
-        const walkSpeed = (isSprint ? 210 : 90) * speedScale * dt;
+        const walkSpeed = (isSprint ? 215 : 90) * speedScale * dt;
 
         const forward = new THREE.Vector3(-Math.sin(fpYaw), 0, -Math.cos(fpYaw));
         const right = new THREE.Vector3(Math.cos(fpYaw), 0, -Math.sin(fpYaw));
