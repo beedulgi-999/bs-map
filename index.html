@@ -2,11 +2,16 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>부설고 3D 캠퍼스 맵 & 길안내</title>
   <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; overflow: hidden; background-color: #f3f1ed; font-family: 'Malgun Gothic', -apple-system, sans-serif; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background-color: #f3f1ed;
+      font-family: 'Malgun Gothic', -apple-system, sans-serif;
+      touch-action: none; overscroll-behavior: none;
+    }
 
     /* 상단 검색 및 직접 선택 바 */
     #search-container {
@@ -51,12 +56,35 @@
       background: #e2e8f0; color: #475569; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold;
     }
 
+    /* 좌측 층 제어 패널 & 접기 스타일 */
     #ui-panel {
       position: absolute; top: 102px; left: 15px; z-index: 15;
-      background: rgba(255, 255, 255, 0.95); padding: 14px; border-radius: 12px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 225px;
+      background: rgba(255, 255, 255, 0.95); padding: 12px 14px; border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.12); width: 225px;
+      transition: width 0.2s ease, padding 0.2s ease;
     }
-    h3 { margin: 0 0 10px 0; font-size: 15px; color: #3d2e22; }
+    #ui-panel.collapsed {
+      width: auto;
+      padding: 8px 12px;
+    }
+    #ui-panel.collapsed #ui-panel-body {
+      display: none;
+    }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 10px;
+    }
+    #ui-panel.collapsed .panel-header {
+      margin-bottom: 0;
+    }
+    h3 { margin: 0; font-size: 14px; color: #3d2e22; white-space: nowrap; }
+    #toggle-panel-btn {
+      background: #efeae2; color: #5c4938; border: 1px solid #dfd7cb;
+      border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: bold;
+      cursor: pointer; white-space: nowrap;
+    }
+    #toggle-panel-btn:hover { background: #e5ddd0; }
+
     .floor-row {
       display: flex; align-items: center; justify-content: space-between;
       margin-bottom: 6px; padding: 5px 8px; background: #faf8f5; border-radius: 8px;
@@ -112,10 +140,46 @@
     }
     #start-nav-btn:hover { background: #1d4ed8; }
 
+    /* 1인칭 가상 터치 조이스틱 */
+    #joystick-zone {
+      position: absolute; bottom: 132px; left: 20px; z-index: 32;
+      width: 124px; height: 124px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(15,23,42,0.22) 0%, rgba(15,23,42,0.45) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      display: none; align-items: center; justify-content: center;
+      user-select: none; touch-action: none;
+    }
+    .joy-dir {
+      position: absolute; font-size: 10px; color: rgba(255, 255, 255, 0.65);
+      pointer-events: none; font-weight: bold;
+    }
+    .joy-up { top: 6px; left: 50%; transform: translateX(-50%); }
+    .joy-down { bottom: 6px; left: 50%; transform: translateX(-50%); }
+    .joy-left { left: 8px; top: 50%; transform: translateY(-50%); }
+    .joy-right { right: 8px; top: 50%; transform: translateY(-50%); }
+
+    #joystick-knob {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      border: 3px solid rgba(148, 163, 184, 0.6);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      transform: translate(0px, 0px);
+      transition: transform 0.08s ease-out, border-color 0.15s;
+    }
+    #joystick-knob.dragging {
+      transition: border-color 0.15s;
+    }
+    #joystick-knob.sprinting {
+      border-color: #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.85);
+    }
+
     #fp-hud {
-      position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 30;
-      background: rgba(15, 23, 42, 0.92); color: white; padding: 12px 18px; border-radius: 16px;
-      display: none; flex-direction: column; align-items: center; gap: 8px;
+      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 30;
+      background: rgba(15, 23, 42, 0.92); color: white; padding: 12px 16px; border-radius: 16px;
+      display: none; flex-direction: column; align-items: center; gap: 7px;
       box-shadow: 0 8px 25px rgba(0,0,0,0.3); width: 350px; max-width: calc(100vw - 30px);
     }
     #fp-guide-text { font-size: 13px; font-weight: bold; color: #38bdf8; text-align: center; }
@@ -143,6 +207,14 @@
       background: #ef4444 !important; color: #ffffff !important;
       transform: scale(1.25) !important; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35);
       z-index: 200 !important;
+    }
+
+    @media (max-width: 600px) {
+      #ui-panel { top: 98px; left: 10px; }
+      #view-toggle-box { top: 98px; right: 10px; }
+      .mode-btn { padding: 8px 11px; font-size: 12px; }
+      #joystick-zone { bottom: 128px; left: 14px; width: 116px; height: 116px; }
+      #joystick-knob { width: 44px; height: 44px; }
     }
   </style>
   <script type="importmap">
@@ -176,29 +248,34 @@
     <div id="search-results"></div>
   </div>
 
-  <!-- 좌측 층 제어 패널 -->
+  <!-- 좌측 층 제어 패널 (접기/펼치기 지원) -->
   <div id="ui-panel">
-    <h3>🏫 부설고 3D 지도</h3>
-    <div class="floor-row">
-      <label><input type="checkbox" id="chk-3" checked> 3층 (1학년)</label>
-      <button class="solo-btn" onclick="showOnlyFloor(3)">3층만</button>
+    <div class="panel-header">
+      <h3>🏫 부설고 3D 지도</h3>
+      <button id="toggle-panel-btn" onclick="toggleUiPanel()">접기 ▲</button>
     </div>
-    <div class="floor-row">
-      <label><input type="checkbox" id="chk-2" checked> 2층 (2학년)</label>
-      <button class="solo-btn" onclick="showOnlyFloor(2)">2층만</button>
-    </div>
-    <div class="floor-row">
-      <label><input type="checkbox" id="chk-1" checked> 1층 (3학년)</label>
-      <button class="solo-btn" onclick="showOnlyFloor(1)">1층만</button>
-    </div>
-    <button class="all-btn" onclick="showAllFloors()">전체 층 모두 보기</button>
+    <div id="ui-panel-body">
+      <div class="floor-row">
+        <label><input type="checkbox" id="chk-3" checked> 3층 (1학년)</label>
+        <button class="solo-btn" onclick="showOnlyFloor(3)">3층만</button>
+      </div>
+      <div class="floor-row">
+        <label><input type="checkbox" id="chk-2" checked> 2층 (2학년)</label>
+        <button class="solo-btn" onclick="showOnlyFloor(2)">2층만</button>
+      </div>
+      <div class="floor-row">
+        <label><input type="checkbox" id="chk-1" checked> 1층 (3학년)</label>
+        <button class="solo-btn" onclick="showOnlyFloor(1)">1층만</button>
+      </div>
+      <button class="all-btn" onclick="showAllFloors()">전체 층 모두 보기</button>
 
-    <div class="option-box">
-      <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:bold;">
-        <input type="checkbox" id="chk-labels" checked> 교실 이름표 표시
-      </label>
+      <div class="option-box">
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:bold;">
+          <input type="checkbox" id="chk-labels" checked> 교실 이름표 표시
+        </label>
+      </div>
+      <div id="status">모델 불러오는 중...</div>
     </div>
-    <div id="status">모델 불러오는 중...</div>
   </div>
 
   <!-- 우측 1인칭 걷기 버튼 -->
@@ -223,9 +300,18 @@
     </div>
   </div>
 
+  <!-- 모바일 1인칭 가상 조이스틱 -->
+  <div id="joystick-zone">
+    <span class="joy-dir joy-up">▲</span>
+    <span class="joy-dir joy-down">▼</span>
+    <span class="joy-dir joy-left">◀</span>
+    <span class="joy-dir joy-right">▶</span>
+    <div id="joystick-knob"></div>
+  </div>
+
   <div id="fp-hud">
-    <div id="fp-guide-text">WASD 걷기 · Shift 달리기 · 드래그 회전</div>
-    <div id="fp-sub-tip">시야에 보이는 교실 이름표만 표시됩니다</div>
+    <div id="fp-guide-text">조이스틱·WASD 걷기 · 화면 드래그 회전</div>
+    <div id="fp-sub-tip">조이스틱을 끝까지 밀면 빠르게 달립니다</div>
     <div class="fp-controls">
       <button id="auto-walk-btn" class="fp-btn" onclick="toggleAutoWalk()">▶ 화살표 따라 걷기</button>
       <button id="exit-fp-btn" class="fp-btn" onclick="exitFirstPerson()">3인칭 복귀</button>
@@ -237,6 +323,20 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+    // 좌측 메뉴 패널 접기/펼치기
+    const uiPanel = document.getElementById('ui-panel');
+    const togglePanelBtn = document.getElementById('toggle-panel-btn');
+
+    window.toggleUiPanel = (forceCollapse = null) => {
+      const shouldCollapse = forceCollapse !== null ? forceCollapse : !uiPanel.classList.contains('collapsed');
+      uiPanel.classList.toggle('collapsed', shouldCollapse);
+      togglePanelBtn.textContent = shouldCollapse ? '펼치기 ▼' : '접기 ▲';
+    };
+
+    if (window.innerWidth <= 640) {
+      window.toggleUiPanel(true);
+    }
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xf3f1ed);
@@ -356,7 +456,7 @@
       { name: "지구과학실험실", floor: 3, x: 263.8, y: 139, z: 502.3 },
       { name: "1학년과학준비실", floor: 3, x: 316.6, y: 139, z: 539.9 },
       { name: "물리실험실", floor: 3, x: 337.6, y: 139, z: 502.7 },
-      // 엘리베이터 (목적지/출발지 검색 지원)
+      // 엘리베이터
       { name: "엘리베이터 (1층)", floor: 1, x: 4, y: 19, z: 150.6 },
       { name: "엘리베이터 (1.5층)", floor: 1, x: -12.6, y: 48.9, z: 132 },
       { name: "엘리베이터 (2층)", floor: 2, x: 4.7, y: 79, z: 152.8 },
@@ -453,7 +553,6 @@
       connectBi(`f${floor}_bot_m1`, `f${floor}_bot_e`);
     });
 
-    // 엘리베이터 수직 연결 (1층 ↔ 1.5층 ↔ 2층 ↔ 2.5층 ↔ 3층 ↔ 3.5층)
     const elevatorNodes = [
       { id: 'elev_1', floor: 1, x: 4, y: 19, z: 150.6, hallId: 'f1_mid_n' },
       { id: 'elev_15', floor: 1, x: -12.6, y: 48.9, z: 132, hallId: 'f1_top_c' },
@@ -888,13 +987,76 @@
       clearSelection();
     };
 
-    // 7. 계단 물리 엔진 & 초경량 시야 가림 판정
+    // 7. 계단 물리 엔진 & 초경량 시야 가림 판정 + 가상 조이스틱
     let isFirstPerson = false;
     let fpYaw = 0, fpPitch = 0;
-    let isDraggingLook = false, lastMouseX = 0, lastMouseY = 0;
+    let lookPointerId = null, lastMouseX = 0, lastMouseY = 0;
     const keysPressed = {};
     let autoWalkActive = false;
     let autoWalkIndex = 1;
+
+    const joystickZone = document.getElementById('joystick-zone');
+    const joystickKnob = document.getElementById('joystick-knob');
+    let joyPointerId = null;
+    let joyMoveX = 0;
+    let joyMoveY = 0;
+
+    function updateJoystickVisual(dx, dy, maxRadius) {
+      const dist = Math.hypot(dx, dy);
+      let clampedX = dx;
+      let clampedY = dy;
+      if (dist > maxRadius) {
+        const ratio = maxRadius / dist;
+        clampedX *= ratio;
+        clampedY *= ratio;
+      }
+      joystickKnob.style.transform = `translate(${clampedX}px, ${clampedY}px)`;
+      joyMoveX = clampedX / maxRadius;
+      joyMoveY = clampedY / maxRadius;
+
+      const mag = Math.hypot(joyMoveX, joyMoveY);
+      joystickKnob.classList.toggle('sprinting', mag > 0.8);
+    }
+
+    function resetJoystick() {
+      joyPointerId = null;
+      joyMoveX = 0;
+      joyMoveY = 0;
+      joystickKnob.classList.remove('dragging', 'sprinting');
+      joystickKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    joystickZone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (joyPointerId !== null) return;
+      joyPointerId = e.pointerId;
+      joystickZone.setPointerCapture(e.pointerId);
+      joystickKnob.classList.add('dragging');
+      const rect = joystickZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      updateJoystickVisual(e.clientX - centerX, e.clientY - centerY, rect.width * 0.36);
+    });
+
+    joystickZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = joystickZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      updateJoystickVisual(e.clientX - centerX, e.clientY - centerY, rect.width * 0.36);
+    });
+
+    const onJoyEnd = (e) => {
+      if (e.pointerId === joyPointerId) {
+        e.stopPropagation();
+        resetJoystick();
+      }
+    };
+    joystickZone.addEventListener('pointerup', onJoyEnd);
+    joystickZone.addEventListener('pointercancel', onJoyEnd);
 
     const EYE_HEIGHT = 12.0;
     const PLAYER_RADIUS = 4.0;
@@ -1099,6 +1261,9 @@
 
       autoWalkActive = false;
       autoWalkIndex = 1;
+      resetJoystick();
+      joystickZone.style.display = 'flex';
+
       document.getElementById('auto-walk-btn').classList.remove('walking');
       document.getElementById('auto-walk-btn').innerText = '▶ 화살표 따라 걷기';
       document.getElementById('auto-walk-btn').style.display = activePathPoints.length > 1 ? 'block' : 'none';
@@ -1111,6 +1276,8 @@
     window.exitFirstPerson = () => {
       isFirstPerson = false;
       autoWalkActive = false;
+      resetJoystick();
+      joystickZone.style.display = 'none';
       controls.enabled = true;
       camera.fov = 45;
       camera.updateProjectionMatrix();
@@ -1129,7 +1296,7 @@
       if (isFirstPerson) exitFirstPerson();
       else {
         const baseRoom = selectedRoom || roomLocations[0];
-        document.getElementById('fp-guide-text').innerText = 'WASD 걷기 · Shift 달리기 · 드래그 회전';
+        document.getElementById('fp-guide-text').innerText = '조이스틱·WASD 걷기 · 화면 드래그 회전';
         enterFirstPerson(getWorldNodePos(baseRoom), null);
       }
     };
@@ -1151,26 +1318,32 @@
       camera.quaternion.setFromEuler(new THREE.Euler(fpPitch, fpYaw, 0, 'YXZ'));
     }
 
+    // 멀티터치 지원 시점 회전 (왼손 조이스틱 + 오른손 시점 회전 동시 가능)
     window.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('#ui-panel') || e.target.closest('#search-container') || e.target.closest('#fp-hud') || e.target.closest('#view-toggle-box') || e.target.closest('#info-card')) return;
-      if (!isFirstPerson) return;
-      isDraggingLook = true;
+      if (e.target.closest('#ui-panel') || e.target.closest('#search-container') || e.target.closest('#fp-hud') || e.target.closest('#view-toggle-box') || e.target.closest('#info-card') || e.target.closest('#joystick-zone')) return;
+      if (!isFirstPerson || lookPointerId !== null) return;
+      lookPointerId = e.pointerId;
       lastMouseX = e.clientX;
       lastMouseY = e.clientY;
     });
 
     window.addEventListener('pointermove', (e) => {
-      if (!isFirstPerson || !isDraggingLook) return;
+      if (!isFirstPerson || e.pointerId !== lookPointerId) return;
       const dx = e.clientX - lastMouseX;
       const dy = e.clientY - lastMouseY;
       lastMouseX = e.clientX;
       lastMouseY = e.clientY;
-      fpYaw -= dx * 0.004;
-      fpPitch = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, fpPitch - dy * 0.004));
+      fpYaw -= dx * 0.0045;
+      fpPitch = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, fpPitch - dy * 0.0045));
       updateFirstPersonCameraRotation();
     });
 
-    window.addEventListener('pointerup', () => { isDraggingLook = false; });
+    const onLookEnd = (e) => {
+      if (e.pointerId === lookPointerId) lookPointerId = null;
+    };
+    window.addEventListener('pointerup', onLookEnd);
+    window.addEventListener('pointercancel', onLookEnd);
+
     window.addEventListener('keydown', (e) => { keysPressed[e.code] = true; });
     window.addEventListener('keyup', (e) => { keysPressed[e.code] = false; });
 
@@ -1280,8 +1453,11 @@
       }
 
       if (isFirstPerson) {
-        const isSprint = keysPressed['ShiftLeft'] || keysPressed['ShiftRight'];
-        const walkSpeed = (isSprint ? 240 : 85) * dt;
+        const joyMag = Math.hypot(joyMoveX, joyMoveY);
+        const isSprint = keysPressed['ShiftLeft'] || keysPressed['ShiftRight'] || joyMag > 0.8;
+        const speedScale = joyMag > 0.1 ? Math.min(1, joyMag) : 1;
+        const walkSpeed = (isSprint ? 210 : 90) * speedScale * dt;
+
         const forward = new THREE.Vector3(-Math.sin(fpYaw), 0, -Math.cos(fpYaw));
         const right = new THREE.Vector3(Math.cos(fpYaw), 0, -Math.sin(fpYaw));
 
@@ -1291,8 +1467,18 @@
         if (keysPressed['KeyA'] || keysPressed['ArrowLeft']) moveVec.sub(right);
         if (keysPressed['KeyD'] || keysPressed['ArrowRight']) moveVec.add(right);
 
-        const isMoving = moveVec.lengthSq() > 0;
+        if (joyMag > 0.1) {
+          moveVec.addScaledVector(forward, -joyMoveY);
+          moveVec.addScaledVector(right, joyMoveX);
+        }
+
+        const isMoving = moveVec.lengthSq() > 0.0001;
         if (isMoving) {
+          if (autoWalkActive) {
+            autoWalkActive = false;
+            document.getElementById('auto-walk-btn').classList.remove('walking');
+            document.getElementById('auto-walk-btn').innerText = '▶ 화살표 따라 걷기';
+          }
           moveVec.normalize().multiplyScalar(walkSpeed);
           movePlayerSafely(moveVec);
         }
@@ -1324,7 +1510,7 @@
           }
         }
 
-        if (isMoving || isDraggingLook || autoWalkActive) {
+        if (isMoving || lookPointerId !== null || autoWalkActive) {
           updateFirstPersonLabelsSlice(5);
         }
       } else {
