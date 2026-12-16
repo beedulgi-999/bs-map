@@ -55,6 +55,23 @@
       flex: 1; padding: 5px 8px; border-radius: 8px; border: 1px solid #cbd5e1;
       font-size: 12px; color: #1e293b; background: #ffffff; cursor: pointer; min-width: 0;
     }
+
+    /* 현재 목적지 표시 & 즉시 취소 배지 */
+    #active-dest-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      background: #eff6ff; border: 1.5px solid #2563eb; border-radius: 14px;
+      padding: 6px 12px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.16);
+    }
+    #active-dest-text {
+      font-size: 12px; font-weight: bold; color: #1e3a8a;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #cancel-dest-top-btn {
+      background: #ef4444; color: #ffffff; border: none; border-radius: 8px;
+      padding: 4px 10px; font-size: 11px; font-weight: bold; cursor: pointer; white-space: nowrap;
+    }
+    #cancel-dest-top-btn:hover { background: #dc2626; }
+
     #search-results {
       background: rgba(255, 255, 255, 0.98); border-radius: 12px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.15); max-height: 240px; overflow-y: auto; display: none;
@@ -74,8 +91,9 @@
       position: absolute; top: 102px; left: 15px; z-index: 15;
       background: rgba(255, 255, 255, 0.95); padding: 12px 14px; border-radius: 12px;
       box-shadow: 0 4px 15px rgba(0,0,0,0.12); width: 225px;
-      transition: width 0.2s ease, padding 0.2s ease;
+      transition: width 0.2s ease, padding 0.2s ease, top 0.2s ease;
     }
+    #ui-panel.has-dest { top: 140px; }
     #ui-panel.collapsed {
       width: auto;
       padding: 8px 12px;
@@ -120,7 +138,9 @@
     #view-toggle-box {
       position: absolute; top: 102px; right: 15px; z-index: 20;
       display: flex; flex-direction: column; gap: 8px;
+      transition: top 0.2s ease;
     }
+    #view-toggle-box.has-dest { top: 140px; }
     .mode-btn {
       background: #1e293b; color: white; border: none; border-radius: 10px;
       padding: 10px 14px; font-size: 13px; font-weight: bold; cursor: pointer;
@@ -138,9 +158,11 @@
     #info-title { font-size: 17px; font-weight: bold; color: #1e293b; margin: 0; }
     #info-sub { font-size: 12px; color: #64748b; margin: 2px 0 0 0; }
     #close-info {
-      background: #f1f5f9; border: none; border-radius: 50%;
-      width: 28px; height: 28px; cursor: pointer; font-weight: bold; color: #64748b;
+      background: #fee2e2; border: none; border-radius: 8px;
+      padding: 5px 10px; cursor: pointer; font-weight: bold; font-size: 12px; color: #dc2626;
     }
+    #close-info:hover { background: #fecaca; }
+
     .nav-setup {
       display: flex; gap: 6px; align-items: center; background: #f8fafc; padding: 8px; border-radius: 10px;
     }
@@ -210,17 +232,19 @@
       position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 30;
       background: rgba(15, 23, 42, 0.92); color: white; padding: 12px 16px; border-radius: 16px;
       display: none; flex-direction: column; align-items: center; gap: 7px;
-      box-shadow: 0 8px 25px rgba(0,0,0,0.3); width: 350px; max-width: calc(100vw - 30px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3); width: 360px; max-width: calc(100vw - 30px);
     }
     #fp-guide-text { font-size: 13px; font-weight: bold; color: #38bdf8; text-align: center; }
     #fp-sub-tip { font-size: 11px; color: #94a3b8; text-align: center; }
-    .fp-controls { display: flex; gap: 8px; width: 100%; }
+    .fp-controls { display: flex; gap: 6px; width: 100%; }
     .fp-btn {
-      flex: 1; padding: 9px; border: none; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer;
+      flex: 1; padding: 9px 6px; border: none; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer;
     }
     #auto-walk-btn { background: #2563eb; color: white; }
     #auto-walk-btn.walking { background: #10b981; }
-    #exit-fp-btn { background: #475569; color: white; flex: 0.6; }
+    #cancel-nav-fp-btn { background: #dc2626; color: white; flex: 0.72; display: none; }
+    #cancel-nav-fp-btn:hover { background: #b91c1c; }
+    #exit-fp-btn { background: #475569; color: white; flex: 0.65; }
 
     .room-label {
       padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: 700;
@@ -241,7 +265,9 @@
 
     @media (max-width: 600px) {
       #ui-panel { top: 98px; left: 10px; }
+      #ui-panel.has-dest { top: 136px; }
       #view-toggle-box { top: 98px; right: 10px; }
+      #view-toggle-box.has-dest { top: 136px; }
       .mode-btn { padding: 8px 11px; font-size: 12px; }
       #joystick-zone { bottom: 140px; left: 32px; width: 112px; height: 112px; }
       #joystick-knob { width: 42px; height: 42px; }
@@ -275,6 +301,11 @@
       <select id="quick-room-select">
         <option value="">🏫 교실·시설 직접 선택...</option>
       </select>
+    </div>
+    <!-- 목적지 설정 상태 및 즉시 취소 바 -->
+    <div id="active-dest-bar">
+      <span id="active-dest-text">📍 목적지: 3-1 (1층)</span>
+      <button id="cancel-dest-top-btn" type="button" onclick="clearSelection()">✕ 목적지 취소</button>
     </div>
     <div id="search-results"></div>
   </div>
@@ -320,7 +351,7 @@
         <p id="info-title">3-1</p>
         <p id="info-sub">1층 · 학급 교실</p>
       </div>
-      <button id="close-info" onclick="clearSelection()">✕</button>
+      <button id="close-info" onclick="clearSelection()">✕ 취소</button>
     </div>
     <div class="nav-setup">
       <span style="font-size:12px; font-weight:bold; color:#475569;">출발:</span>
@@ -351,6 +382,7 @@
     <div id="fp-sub-tip">우측 달리기 버튼을 탭해 달리기 모드를 켜고 끌 수 있습니다</div>
     <div class="fp-controls">
       <button id="auto-walk-btn" class="fp-btn" onclick="toggleAutoWalk()">▶ 화살표 따라 걷기</button>
+      <button id="cancel-nav-fp-btn" class="fp-btn" onclick="clearSelection()">✕ 안내 취소</button>
       <button id="exit-fp-btn" class="fp-btn" onclick="exitFirstPerson()">3인칭 복귀</button>
     </div>
   </div>
@@ -370,6 +402,7 @@
 
     // 좌측 메뉴 패널 접기/펼치기
     const uiPanel = document.getElementById('ui-panel');
+    const viewToggleBox = document.getElementById('view-toggle-box');
     const togglePanelBtn = document.getElementById('toggle-panel-btn');
 
     window.toggleUiPanel = (forceCollapse = null) => {
@@ -512,6 +545,8 @@
     const startSelect = document.getElementById('start-select');
     const quickFloorFilter = document.getElementById('quick-floor-filter');
     const quickRoomSelect = document.getElementById('quick-room-select');
+    const activeDestBar = document.getElementById('active-dest-bar');
+    const activeDestText = document.getElementById('active-dest-text');
 
     roomLocations.forEach(r => {
       const opt = document.createElement('option');
@@ -545,7 +580,10 @@
 
     quickRoomSelect.addEventListener('change', () => {
       const targetName = quickRoomSelect.value;
-      if (!targetName) return;
+      if (!targetName) {
+        clearSelection();
+        return;
+      }
       const target = roomLocations.find(r => r.name === targetName);
       if (target) {
         searchInput.value = target.name;
@@ -944,11 +982,25 @@
 
     let camAnim = null;
 
+    function updateDestinationBanner(room) {
+      if (room) {
+        activeDestText.textContent = `📍 목적지: ${room.name} (${room.floor}층)`;
+        activeDestBar.style.display = 'flex';
+        uiPanel.classList.add('has-dest');
+        viewToggleBox.classList.add('has-dest');
+      } else {
+        activeDestBar.style.display = 'none';
+        uiPanel.classList.remove('has-dest');
+        viewToggleBox.classList.remove('has-dest');
+      }
+    }
+
     window.focusOnRoom = (room) => {
       if (selectedRoom) selectedRoom.domElement.classList.remove('label-selected');
       selectedRoom = room;
       room.domElement.classList.add('label-selected');
       quickRoomSelect.value = room.name;
+      updateDestinationBanner(room);
 
       const worldPos = new THREE.Vector3(room.x, room.y, room.z);
       floorGroups[room.floor].localToWorld(worldPos);
@@ -984,10 +1036,24 @@
       if (selectedRoom) selectedRoom.domElement.classList.remove('label-selected');
       selectedRoom = null;
       quickRoomSelect.value = '';
+      updateDestinationBanner(null);
       pinGroup.visible = false;
       document.getElementById('info-card').style.display = 'none';
+
       while (navVisualGroup.children.length > 0) navVisualGroup.remove(navVisualGroup.children[0]);
       activePathPoints = [];
+      autoWalkActive = false;
+      autoWalkIndex = 1;
+
+      const autoBtn = document.getElementById('auto-walk-btn');
+      autoBtn.classList.remove('walking');
+      autoBtn.innerText = '▶ 화살표 따라 걷기';
+      autoBtn.style.display = 'none';
+      document.getElementById('cancel-nav-fp-btn').style.display = 'none';
+
+      if (isFirstPerson) {
+        document.getElementById('fp-guide-text').innerText = '목적지가 취소되었습니다 · 자유 걷기 모드';
+      }
     };
 
     // 6. 검색 기능
@@ -1106,7 +1172,6 @@
     joystickZone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      // 이전 포인터가 남아있더라도 새 터치가 들어오면 즉시 갱신
       joyPointerId = e.pointerId;
       try {
         joystickZone.setPointerCapture(e.pointerId);
@@ -1115,7 +1180,6 @@
       updateJoystickVisual(e.clientX, e.clientY);
     });
 
-    // window 레벨에서도 pointermove를 받아 포인터 캡처가 풀려도 끊기지 않게 추적
     window.addEventListener('pointermove', (e) => {
       if (joyPointerId !== null && e.pointerId === joyPointerId) {
         updateJoystickVisual(e.clientX, e.clientY);
@@ -1131,7 +1195,6 @@
       updateFirstPersonCameraRotation();
     }, { passive: true });
 
-    // 모든 종료 경로(pointerup, pointercancel, lostpointercapture)에서 즉시 해제
     const handleGlobalPointerEnd = (e) => {
       if (joyPointerId !== null && e.pointerId === joyPointerId) {
         resetJoystick();
@@ -1146,7 +1209,6 @@
       resetJoystick();
     });
 
-    // 일부 모바일 브라우저에서 pointerup이 누락될 때를 대비한 TouchEvent 안전망
     joystickZone.addEventListener('touchstart', (e) => {
       if (e.changedTouches.length > 0) {
         joyTouchId = e.changedTouches[0].identifier;
@@ -1343,17 +1405,19 @@
       const path = findShortestPath(startRoom, selectedRoom);
       renderNavigationPath(path);
 
+      const hasPath = activePathPoints.length > 1;
       if (useCurrent && isFirstPerson) {
         autoWalkActive = false;
         autoWalkIndex = 1;
-        if (activePathPoints.length > 1) {
+        if (hasPath) {
           const nextPt = activePathPoints[1];
           fpYaw = Math.atan2(-(nextPt.x - camera.position.x), -(nextPt.z - camera.position.z));
           updateFirstPersonCameraRotation();
         }
         document.getElementById('auto-walk-btn').classList.remove('walking');
         document.getElementById('auto-walk-btn').innerText = '▶ 화살표 따라 걷기';
-        document.getElementById('auto-walk-btn').style.display = activePathPoints.length > 1 ? 'block' : 'none';
+        document.getElementById('auto-walk-btn').style.display = hasPath ? 'block' : 'none';
+        document.getElementById('cancel-nav-fp-btn').style.display = hasPath ? 'block' : 'none';
       } else {
         enterFirstPerson(activePathPoints[0], activePathPoints[1]);
       }
@@ -1392,9 +1456,11 @@
       joystickZone.style.display = 'flex';
       sprintBtn.style.display = 'flex';
 
+      const hasPath = activePathPoints.length > 1;
       document.getElementById('auto-walk-btn').classList.remove('walking');
       document.getElementById('auto-walk-btn').innerText = '▶ 화살표 따라 걷기';
-      document.getElementById('auto-walk-btn').style.display = activePathPoints.length > 1 ? 'block' : 'none';
+      document.getElementById('auto-walk-btn').style.display = hasPath ? 'block' : 'none';
+      document.getElementById('cancel-nav-fp-btn').style.display = (hasPath || selectedRoom) ? 'block' : 'none';
 
       document.getElementById('toggle-fp-btn').classList.add('fp-active');
       document.getElementById('toggle-fp-btn').innerText = '👁️ 1인칭 걷기 중';
