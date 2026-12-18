@@ -592,7 +592,7 @@
       }
     });
 
-    // 3. 6개 반층 레벨 복도 & 계단실 + 엘리베이터 네트워크
+    // 3. 6개 반층 레벨 복도 & 계단실 네트워크 (엘리베이터 층간 이동 제외)
     const navNodes = [];
     const navEdges = [];
 
@@ -635,6 +635,7 @@
       connectBi(`f${floor}_bot_m1`, `f${floor}_bot_e`);
     });
 
+    // 엘리베이터는 해당 층 복도와만 연결하고 층간 수직 연결은 제거 (무조건 계단 이용)
     const elevatorNodes = [
       { id: 'elev_1', floor: 1, x: 4, y: 19, z: 150.6, hallId: 'f1_mid_n' },
       { id: 'elev_15', floor: 1, x: -12.6, y: 48.9, z: 132, hallId: 'f1_top_c' },
@@ -644,12 +645,9 @@
       { id: 'elev_35', floor: 3, x: -14.5, y: 169, z: 129, hallId: 'f3_top_c' }
     ];
 
-    elevatorNodes.forEach((ev, idx) => {
+    elevatorNodes.forEach((ev) => {
       addNavNode(ev.id, ev.floor, ev.x, ev.y, ev.z);
       connectBi(ev.id, ev.hallId);
-      if (idx > 0) {
-        connectBi(elevatorNodes[idx - 1].id, ev.id, 35);
-      }
     });
 
     const measuredStairs = [
